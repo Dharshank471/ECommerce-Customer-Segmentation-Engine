@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Data files
+data/raw/
+data/processed/
+
+# Jupyter files
+.ipynb_checkpoints/
+
+# System files
+.DS_Store
+Thumbs.db
