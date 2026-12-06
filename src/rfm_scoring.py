@@ -19,7 +19,7 @@ print(rfm.head())
 # especially Frequency = 1.
 
 rfm["R_rank"] = rfm["Recency"].rank(pct=True)
-rfm["F_rank"] = rfm["Frequency"].rank(pct=True)
+
 rfm["M_rank"] = rfm["Monetary"].rank(pct=True)
 
 # 3. Assign scores from 1 to 5
@@ -30,9 +30,13 @@ rfm["R_score"] = (
     6 - np.ceil(rfm["R_rank"] * 5)
 ).clip(1, 5).astype(int)
 
-rfm["F_score"] = (
-    np.ceil(rfm["F_rank"] * 5)
-).clip(1, 5).astype(int)
+# Business-based Frequency scoring
+
+rfm["F_score"] = pd.cut(
+    rfm["Frequency"],
+    bins=[0, 1, 2, 3, 5, float("inf")],
+    labels=[1, 2, 3, 4, 5]
+).astype(int)
 
 rfm["M_score"] = (
     np.ceil(rfm["M_rank"] * 5)
@@ -79,5 +83,19 @@ rfm.to_csv(
     "data/processed/rfm_scored_customers.csv",
     index=False
 )
+# 9. Frequency score validation
 
+print("\nFREQUENCY SCORE DISTRIBUTION:")
+print(
+    rfm.groupby("F_score")["Frequency"]
+    .agg(["count", "min", "max"])
+)
+
+print("\nFREQUENCY VALUE DISTRIBUTION:")
+print(rfm["Frequency"].value_counts().sort_index())
+
+print("\nSCORE DISTRIBUTION BY DIMENSION:")
+for score_column in ["R_score", "F_score", "M_score"]:
+    print(f"\n{score_column}:")
+    print(rfm[score_column].value_counts().sort_index())
 print("\nRFM SCORING COMPLETED SUCCESSFULLY!")

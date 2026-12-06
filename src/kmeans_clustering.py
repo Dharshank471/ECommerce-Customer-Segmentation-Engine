@@ -3,6 +3,7 @@ import pandas as pd
 import os
 import matplotlib.pyplot as plt
 from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
 
 # ==========================================
 # PHASE 8: K-MEANS CUSTOMER CLUSTERING
@@ -95,8 +96,9 @@ print("\nLOG TRANSFORMATION AND SCALING COMPLETED!")
 # ==========================================
 # STEP 4: ELBOW METHOD
 # ==========================================
-# Store inertia values
+# Store inertia and silhouette scores
 inertia_values = []
+silhouette_scores = []
 
 # Test different cluster counts
 k_values = range(2, 11)
@@ -108,14 +110,28 @@ for k in k_values:
     kmeans = KMeans(
         n_clusters=k,
         random_state=42,
-        n_init=3
+        n_init=10,
+        max_iter=300
     )
 
-    kmeans.fit(scaled_rfm)
+    labels = kmeans.fit_predict(scaled_rfm)
 
     inertia_values.append(kmeans.inertia_)
 
-    print(f"K = {k}, Inertia = {kmeans.inertia_:.2f}")
+    score = silhouette_score(
+        scaled_rfm,
+        labels,
+        sample_size=3000,
+        random_state=42
+    )
+
+    silhouette_scores.append(score)
+
+    print(
+        f"K = {k}, "
+        f"Inertia = {kmeans.inertia_:.2f}, "
+        f"Silhouette Score = {score:.4f}"
+    )
 
 
 # Plot the Elbow Curve
@@ -158,15 +174,37 @@ print("\nTRAINING FINAL K-MEANS MODEL...")
 kmeans = KMeans(
     n_clusters=optimal_k,
     random_state=42,
-    n_init=3,
-    max_iter=100,
+    n_init=10,
+    max_iter=300,
     algorithm="lloyd"
 )
 
-rfm["Cluster"] = kmeans.fit_predict(scaled_rfm)
+# Assign business-friendly cluster names
 
+cluster_names = {
+    0: "Recent Low-Spending Customers",
+    1: "Lapsed Customers",
+    2: "Repeat High-Value Customers",
+    3: "High-Value One-Time Customers"
+}
+
+rfm["Cluster"] = kmeans.fit_predict(scaled_rfm)
+# Assign business-friendly cluster names
+
+cluster_names = {
+    0: "Recent Low-Spending Customers",
+    1: "Lapsed Customers",
+    2: "Repeat High-Value Customers",
+    3: "High-Value One-Time Customers"
+}
+
+rfm["Cluster_Name"] = rfm["Cluster"].map(cluster_names)
 print("\nK-MEANS CLUSTERING RESULTS:")
-print(rfm[["customer_unique_id", "Cluster"]].head(10))
+print(
+    rfm[
+        ["customer_unique_id", "Cluster", "Cluster_Name"]
+    ].head(10)
+)
 
 print("\nCUSTOMER COUNT IN EACH CLUSTER:")
 print(rfm["Cluster"].value_counts().sort_index())

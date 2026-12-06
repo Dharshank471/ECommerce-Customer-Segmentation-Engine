@@ -16,15 +16,30 @@ data["order_purchase_timestamp"] = pd.to_datetime(
     errors="coerce"
 )
 
-# 3. Keep successfully delivered orders
-data = data[
-    (data["order_status"] == "delivered") &
-    (data["total_payment"].notna()) &
-    (data["order_purchase_timestamp"].notna())
+# 3. Filter successfully delivered orders
+
+delivered_data = data[
+    data["order_status"] == "delivered"
 ].copy()
 
-print("DELIVERED ORDERS:", data.shape[0])
+print("\nDELIVERED ORDERS BEFORE FILTERING:", len(delivered_data))
 
+print(
+    "DELIVERED ORDERS WITHOUT PAYMENT:",
+    delivered_data["total_payment"].isna().sum()
+)
+
+print(
+    "DELIVERED ORDERS WITHOUT PURCHASE DATE:",
+    delivered_data["order_purchase_timestamp"].isna().sum()
+)
+
+data = delivered_data[
+    (delivered_data["total_payment"].notna()) &
+    (delivered_data["order_purchase_timestamp"].notna())
+].copy()
+
+print("DELIVERED ORDERS USED FOR RFM:", len(data))
 # 4. Set analysis reference date
 # One day after the latest purchase date
 snapshot_date = (

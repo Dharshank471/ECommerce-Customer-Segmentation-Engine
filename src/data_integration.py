@@ -86,6 +86,10 @@ order_payments = (
     )
     .reset_index()
 )
+print(
+    "\nDUPLICATE ORDER IDs AFTER PAYMENT AGGREGATION:",
+    order_payments["order_id"].duplicated().sum()
+)
 
 # 6. Load previously merged customer and order data
 merged_data = pd.read_csv(
@@ -100,6 +104,17 @@ final_data = pd.merge(
     how="left",
     validate="one_to_one"
 )
+print(
+    "\nORDERS WITHOUT PAYMENT INFORMATION:",
+    final_data["total_payment"].isna().sum()
+)
+print("\nORDERS WITHOUT PAYMENT DETAILS:")
+print(
+    final_data.loc[
+        final_data["total_payment"].isna(),
+        ["order_id", "order_status"]
+    ]
+)
 
 # 8. Display results
 print("\nFINAL DATA SHAPE:")
@@ -110,6 +125,15 @@ print(final_data.head())
 
 print("\nTOTAL PAYMENT VALUE:")
 print(final_data["total_payment"].sum())
+print(
+    "\nRAW PAYMENT TOTAL:",
+    payments["payment_value"].sum()
+)
+
+print(
+    "AGGREGATED PAYMENT TOTAL:",
+    order_payments["total_payment"].sum()
+)
 
 # 9. Save final integrated dataset
 final_data.to_csv(
