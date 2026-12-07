@@ -1,107 +1,157 @@
-
+﻿
+from pathlib import Path
 import pandas as pd
-import os
+import numpy as np
 
-# Define dataset folder
-DATA_PATH = "data/raw"
+# ==========================================
+# PROJECT PATHS
+# ==========================================
 
-# Load customers dataset
+BASE_DIR = Path(__file__).resolve().parents[1]
+DATA_PATH = BASE_DIR / "data" / "raw"
+
+# ==========================================
+# LOAD DATASETS
+# ==========================================
+
 customers = pd.read_csv(
-    os.path.join(DATA_PATH, "olist_customers_dataset.csv")
+    DATA_PATH / "olist_customers_dataset.csv"
 )
 
-# Display first 5 rows
-print("FIRST 5 CUSTOMER RECORDS")
-print(customers.head())
+orders = pd.read_csv(
+    DATA_PATH / "olist_orders_dataset.csv"
+)
 
-# Display dataset information
-print("\nDATASET INFORMATION")
-print(customers.info())
+# ==========================================
+# CUSTOMER DATA EXPLORATION
+# ==========================================
 
-# Display number of rows and columns
-print("\nDATASET SHAPE")
+print("\n========== CUSTOMER DATA EXPLORATION ==========")
+
+required_customer_columns = [
+    "customer_id",
+    "customer_unique_id",
+    "customer_city",
+    "customer_state"
+]
+
+missing_columns = [
+    col for col in required_customer_columns
+    if col not in customers.columns
+]
+
+if missing_columns:
+    raise ValueError(
+        f"Missing customer columns: {missing_columns}"
+    )
+
+print("\nCUSTOMER DATASET SHAPE:")
 print(customers.shape)
 
-# Check missing values
-print("\nMISSING VALUES")
+print("\nFIRST 5 CUSTOMER RECORDS:")
+print(customers.head())
+
+print("\nCUSTOMER DATASET INFORMATION:")
+customers.info()
+
+print("\nMISSING VALUES:")
 print(customers.isnull().sum())
 
-# Explore column names
-print("\nCOLUMN NAMES")
-print(customers.columns.tolist())
-
-# Check duplicate records
-print("\nDUPLICATE ROWS")
+print("\nDUPLICATE ROWS:")
 print(customers.duplicated().sum())
 
-# Count unique customer IDs
-print("\nUNIQUE CUSTOMER IDs")
+print("\nDUPLICATE CUSTOMER IDs:")
+print(customers["customer_id"].duplicated().sum())
+
+print("\nUNIQUE CUSTOMER RECORD IDs:")
 print(customers["customer_id"].nunique())
 
-# Count unique customer locations
-print("\nUNIQUE CITIES")
-print(customers["customer_city"].nunique())
-
-# Customer distribution by state
-print("\nCUSTOMERS BY STATE")
-print(customers["customer_state"].value_counts().head(10))
-
-# =====================================
-# CUSTOMER DATA ANALYSIS
-# =====================================
-
-# 1. Total rows and columns
-print("\n1. DATASET DIMENSIONS")
-print("Rows and Columns:", customers.shape)
-
-# 2. Count unique customer IDs
-print("\n2. UNIQUE CUSTOMERS")
+print("\nUNIQUE INDIVIDUAL CUSTOMERS:")
 print(customers["customer_unique_id"].nunique())
 
-# 3. Count unique cities
-print("\n3. UNIQUE CITIES")
+print("\nUNIQUE CITIES:")
 print(customers["customer_city"].nunique())
 
-# 4. Count customers by state
-print("\n4. CUSTOMERS BY STATE")
-print(customers["customer_state"].value_counts())
+print("\nUNIQUE STATES:")
+print(customers["customer_state"].nunique())
 
-# 5. Top 10 customer cities
-print("\n5. TOP 10 CUSTOMER CITIES")
-print(customers["customer_city"].value_counts().head(10))
+# Count distinct customers by state
+print("\nCUSTOMERS BY STATE:")
 
-# 6. Check duplicate records
-print("\n6. DUPLICATE RECORDS")
-print(customers.duplicated().sum())
+state_distribution = (
+    customers.groupby("customer_state")["customer_unique_id"]
+    .nunique()
+    .sort_values(ascending=False)
+)
+
+print(state_distribution)
+
+# Top 10 cities by distinct customers
+print("\nTOP 10 CUSTOMER CITIES:")
+
+city_distribution = (
+    customers.groupby("customer_city")["customer_unique_id"]
+    .nunique()
+    .sort_values(ascending=False)
+    .head(10)
+)
+
+print(city_distribution)
 
 # ==========================================
 # ORDERS DATASET EXPLORATION
 # ==========================================
 
-orders = pd.read_csv("data/raw/olist_orders_dataset.csv")
+print("\n========== ORDERS DATA EXPLORATION ==========")
 
-print("\n1. ORDERS DATASET SHAPE")
+required_order_columns = [
+    "order_id",
+    "customer_id",
+    "order_status",
+    "order_purchase_timestamp",
+    "order_approved_at",
+    "order_delivered_carrier_date",
+    "order_delivered_customer_date",
+    "order_estimated_delivery_date"
+]
+
+missing_columns = [
+    col for col in required_order_columns
+    if col not in orders.columns
+]
+
+if missing_columns:
+    raise ValueError(
+        f"Missing order columns: {missing_columns}"
+    )
+
+print("\nORDERS DATASET SHAPE:")
 print(orders.shape)
 
-print("\n2. FIRST 5 ORDER RECORDS")
+print("\nFIRST 5 ORDER RECORDS:")
 print(orders.head())
 
-print("\n3. DATASET INFORMATION")
-print(orders.info())
+print("\nORDERS DATASET INFORMATION:")
+orders.info()
 
-print("\n4. MISSING VALUES")
+print("\nMISSING VALUES:")
 print(orders.isnull().sum())
 
-print("\n5. UNIQUE ORDER STATUS")
-print(orders["order_status"].value_counts())
-
-print("\n6. DUPLICATE RECORDS")
+print("\nDUPLICATE ROWS:")
 print(orders.duplicated().sum())
 
-print("\n7. UNIQUE ORDERS")
+print("\nDUPLICATE ORDER IDs:")
+print(orders["order_id"].duplicated().sum())
+
+print("\nUNIQUE ORDERS:")
 print(orders["order_id"].nunique())
 
-# Convert date columns into datetime format
+print("\nORDER STATUS DISTRIBUTION:")
+print(orders["order_status"].value_counts())
+
+# ==========================================
+# DATE CONVERSION
+# ==========================================
 
 date_columns = [
     "order_purchase_timestamp",
@@ -117,39 +167,142 @@ for column in date_columns:
         errors="coerce"
     )
 
-print("\nDATE COLUMN DATA TYPES")
+print("\nDATE COLUMN DATA TYPES:")
 print(orders[date_columns].dtypes)
 
-print("\nMISSING DATES AFTER CONVERSION")
+print("\nMISSING OR INVALID DATES AFTER CONVERSION:")
 print(orders[date_columns].isnull().sum())
 
+# ==========================================
 # DELIVERY TIME ANALYSIS
+# ==========================================
 
-print("\nDELIVERY TIME ANALYSIS")
+print("\n========== DELIVERY TIME ANALYSIS ==========")
 
-# Calculate delivery days
 orders["delivery_days"] = (
     orders["order_delivered_customer_date"]
     - orders["order_purchase_timestamp"]
 ).dt.total_seconds() / (24 * 60 * 60)
 
-# Display first 5 records
-print("\nFIRST 5 DELIVERY TIMES")
-print(orders[[
-    "order_id",
-    "order_purchase_timestamp",
-    "order_delivered_customer_date",
+delivered_mask = orders["order_status"].eq("delivered")
+
+valid_delivery_mask = (
+    delivered_mask
+    & orders["delivery_days"].notna()
+)
+
+negative_delivery_count = (
+    orders.loc[valid_delivery_mask, "delivery_days"] < 0
+).sum()
+
+print("\nDELIVERED ORDERS:")
+print(delivered_mask.sum())
+
+print("\nDELIVERED ORDERS WITH VALID DELIVERY DATES:")
+print(valid_delivery_mask.sum())
+
+print("\nNEGATIVE DELIVERY DURATIONS:")
+print(negative_delivery_count)
+# Investigate delivered orders with missing delivery dates
+
+missing_delivered_dates = orders.loc[
+    delivered_mask
+    & orders["order_delivered_customer_date"].isna(),
+    [
+        "order_id",
+        "order_status",
+        "order_purchase_timestamp",
+        "order_delivered_customer_date"
+    ]
+]
+
+print("\nDELIVERED ORDERS WITH MISSING DELIVERY DATES:")
+print("Count:", len(missing_delivered_dates))
+print(missing_delivered_dates)
+
+# Exclude invalid negative durations from summary
+valid_delivery_days = orders.loc[
+    valid_delivery_mask
+    & orders["delivery_days"].ge(0),
     "delivery_days"
-]].head())
+]
 
-# Average delivery time
-print("\nAVERAGE DELIVERY TIME")
-print(orders["delivery_days"].mean())
+print("\nVALID DELIVERY TIME SUMMARY:")
+print(valid_delivery_days.describe())
 
-# Minimum delivery time
-print("\nMINIMUM DELIVERY TIME")
-print(orders["delivery_days"].min())
+if not valid_delivery_days.empty:
+    print("\nAVERAGE DELIVERY TIME (DAYS):")
+    print(round(valid_delivery_days.mean(), 2))
 
-# Maximum delivery time
-print("\nMAXIMUM DELIVERY TIME")
-print(orders["delivery_days"].max())
+    print("\nMEDIAN DELIVERY TIME (DAYS):")
+    print(round(valid_delivery_days.median(), 2))
+
+    print("\nMINIMUM DELIVERY TIME (DAYS):")
+    print(round(valid_delivery_days.min(), 2))
+
+
+    print("\nMAXIMUM DELIVERY TIME (DAYS):")
+    print(round(valid_delivery_days.max(), 2))
+    # Investigate the 10 longest delivery times
+
+    longest_deliveries = orders.loc[
+        delivered_mask & orders["delivery_days"].notna()
+    ].nlargest(10, "delivery_days")[
+        [
+            "order_id",
+            "order_status",
+            "order_purchase_timestamp",
+            "order_delivered_customer_date",
+            "order_estimated_delivery_date",
+            "delivery_days"
+        ]
+    ]
+
+    print("\nTOP 10 LONGEST DELIVERY TIMES:")
+    print(longest_deliveries.to_string(index=False))
+    # Compare actual delivery dates with estimated delivery dates
+
+    valid_delivery_orders = orders.loc[
+        delivered_mask
+        & orders["order_delivered_customer_date"].notna()
+        & orders["order_estimated_delivery_date"].notna()
+    ].copy()
+
+    valid_delivery_orders["delivery_difference_days"] = (
+        valid_delivery_orders["order_delivered_customer_date"]
+        - valid_delivery_orders["order_estimated_delivery_date"]
+    ).dt.total_seconds() / (24 * 60 * 60)
+
+    valid_delivery_orders["delivery_performance"] = np.select(
+        [
+            valid_delivery_orders["delivery_difference_days"] < 0,
+            valid_delivery_orders["delivery_difference_days"] == 0,
+            valid_delivery_orders["delivery_difference_days"] > 0
+        ],
+        [
+            "Early",
+            "On Time",
+            "Late"
+        ],
+        default="Unknown"
+    )
+
+    print("\nDELIVERY PERFORMANCE:")
+    print(valid_delivery_orders["delivery_performance"].value_counts())
+
+    print("\nDELIVERY PERFORMANCE PERCENTAGES:")
+    print(
+        valid_delivery_orders["delivery_performance"]
+        .value_counts(normalize=True)
+        .mul(100)
+        .round(2)
+    )
+
+    print("\nAVERAGE DELIVERY DIFFERENCE (DAYS):")
+    print(
+        valid_delivery_orders["delivery_difference_days"].mean().round(2)
+    )
+else:
+    print("No valid delivery records available.")
+
+print("\nDATA EXPLORATION COMPLETED SUCCESSFULLY!")

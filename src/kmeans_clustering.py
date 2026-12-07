@@ -167,12 +167,17 @@ print("\nELBOW GRAPH SAVED SUCCESSFULLY!")
 # STEP 5: FINAL K-MEANS MODEL
 # ==========================================
 
-optimal_k = 4
+# Select K based on business interpretability
+# K=2 has the highest silhouette score.
+# K=4 is selected to provide more actionable customer segments.
 
+selected_k = 4
+
+print(f"\nSELECTED NUMBER OF CLUSTERS: {selected_k}")
 print("\nTRAINING FINAL K-MEANS MODEL...")
 
 kmeans = KMeans(
-    n_clusters=optimal_k,
+    n_clusters=selected_k,
     random_state=42,
     n_init=10,
     max_iter=300,
